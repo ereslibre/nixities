@@ -2,6 +2,8 @@
   description = "nixities";
 
   inputs = {
+    # Keeps its own nixpkgs so that the blood-nix binary cache hits.
+    blood-nix.url = "github:polyvariant/blood-nix";
     flake-utils.url = "github:numtide/flake-utils";
     homelab.url = "github:ereslibre/homelab";
     llm-agents.follows = "homelab/llm-agents";
@@ -14,6 +16,7 @@
 
   outputs = {
     self,
+    blood-nix,
     flake-utils,
     llm-agents,
     microvm,
@@ -37,15 +40,20 @@
       devGenericTools = with pkgs; [lldb pkg-config];
       allWasmTools = wasmGenericTools ++ wasmRuntimes ++ devGenericTools;
     in {
-      packages = {
-        cuda.ollama = pkgs-cuda.callPackage ./packages/ollama {};
-        wasi-sdk-19 = pkgs.callPackage ./packages/wasi-sdk-19 {};
-        wasi-sdk-20 = pkgs.callPackage ./packages/wasi-sdk-20 {};
-        vms =
-          nixpkgs.lib.mapAttrs
-          (name: nixosDefinition: nixosDefinition.config.microvm.declaredRunner)
-          self.outputs.nixosConfigurations.${system}.vms;
-      };
+      packages =
+        # blood-nix does not support every default system.
+        nixpkgs.lib.optionalAttrs (blood-nix.packages ? ${system}) {
+          inherit (blood-nix.packages.${system}) blood;
+        }
+        // {
+          cuda.ollama = pkgs-cuda.callPackage ./packages/ollama {};
+          wasi-sdk-19 = pkgs.callPackage ./packages/wasi-sdk-19 {};
+          wasi-sdk-20 = pkgs.callPackage ./packages/wasi-sdk-20 {};
+          vms =
+            nixpkgs.lib.mapAttrs
+            (name: nixosDefinition: nixosDefinition.config.microvm.declaredRunner)
+            self.outputs.nixosConfigurations.${system}.vms;
+        };
       # Exposes all of nixpkgs (`nix run .#<package>`) and llm-agents.nix
       # (`nix run .#llm-agents.<package>`).
       legacyPackages =
