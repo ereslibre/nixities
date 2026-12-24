@@ -1,6 +1,11 @@
 {
   description = "nixities";
 
+  nixConfig = {
+    extra-substituters = ["https://blood-nix.cachix.org"];
+    extra-trusted-public-keys = ["blood-nix.cachix.org-1:Rn5z1w6gncVJEeeT/Ym9s8AWbNj0b3lVwe9UP3d5tgI="];
+  };
+
   inputs = {
     # Keeps its own nixpkgs so that the blood-nix binary cache hits.
     blood-nix.url = "github:polyvariant/blood-nix";
